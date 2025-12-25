@@ -1,0 +1,273 @@
+
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tauler 5×5 amb Seed</title>
+<style>
+  :root{
+    --rim-color: #1e90ff;
+    --blue: #1e90ff;
+    --red:  #ff3b30;
+    --white: #f4f4f4;
+    --black: #111;
+    --bg: #0d0f13;
+  }
+  *{ box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(1200px 800px at 50% 0%, #12151c, #0b0d12 50%, #07080b 100%);
+    color: #e9eef5; font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: clamp(12px, 3vw, 28px); display: grid; gap: 16px; }
+  header h1 { font-size: clamp(18px, 2.8vw, 26px); margin: 0 0 6px 0; font-weight: 700; letter-spacing: .2px; }
+  header p { margin: 0; opacity: .85; font-size: 0.95rem; }
+
+  .panel { display: grid; gap: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 12px; backdrop-filter: blur(8px); }
+  .controls { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+  input[type="text"]{ width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #fff; outline: none; }
+  button { appearance: none; border: none; cursor: pointer; padding: 10px 12px; border-radius: 10px;
+    color: #0b0d12; font-weight: 700; letter-spacing: .2px;
+    background: linear-gradient(180deg, #f8fafc, #dbe5f0);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.6) inset, 0 8px 18px rgba(0,0,0,0.24); }
+  button.secondary{ background: rgba(255,255,255,0.08); color: #e9eef5; border: 1px solid rgba(255,255,255,0.18); box-shadow: none; }
+
+  .board-wrap{
+    --rim-size: clamp(8px, 3.5vw, 18px);
+    --pad: clamp(8px, 2vw, 14px);
+    position: relative;
+    width: min(88vw, 560px);
+    margin: 0 auto;
+    aspect-ratio: 1 / 1;
+    padding: var(--pad);
+    border-radius: 18px;
+    background: radial-gradient(80% 80% at 50% 20%, rgba(255,255,255,0.08), transparent), #151923;
+    box-shadow:
+      0 0 0 calc(var(--rim-size)) var(--rim-color) inset,
+      0 0 22px 4px color-mix(in oklab, var(--rim-color) 60%, transparent),
+      0 20px 42px rgba(0,0,0,0.5);
+    outline: 1px solid rgba(255,255,255,0.08);
+  }
+  .hint { position: absolute; inset: 8px; pointer-events: none; border-radius: 12px; border: 2px solid rgba(255,255,255,0.06); }
+  .board{
+    height: 100%; width: 100%;
+    display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr);
+    gap: clamp(4px, 1.4vw, 9px);
+    background: #0c0f15; border-radius: 12px; padding: clamp(6px, 1.3vw, 10px);
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,0.5);
+  }
+  .cell{
+    position: relative; border-radius: 10px; display: grid; place-items: center;
+    color: #0b0d12; font-weight: 900; font-size: clamp(18px, 6vw, 34px);
+    user-select: none;
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,0.25),
+      inset 0 -3px 10px rgba(0,0,0,0.35),
+      0 2px 6px rgba(0,0,0,0.35);
+  }
+  .cell.white{ background: linear-gradient(180deg, #f6f6f6, #dfdfdf); color: #222; }
+  .cell.blue{ background: linear-gradient(180deg, color-mix(in oklab, var(--blue) 96%, #fff 4%), color-mix(in oklab, var(--blue) 84%, #000 16%)); color: white; }
+  .cell.red{  background: linear-gradient(180deg, color-mix(in oklab, var(--red) 96%, #fff 4%), color-mix(in oklab, var(--red) 84%, #000 16%));  color: white; }
+  .cell.blackX{
+    background: radial-gradient(60% 60% at 50% 40%, #2a2f3a, #161922 55%, #0b0d12 100%);
+    color: #e9eef5;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.08),
+      inset 0 -3px 12px rgba(0,0,0,0.6),
+      0 2px 8px rgba(0,0,0,0.5);
+  }
+  .cell.blackX::after{ content: "✕"; font-size: clamp(22px, 7vw, 38px); line-height: 1; filter: drop-shadow(0 1px 0 rgba(255,255,255,0.15)); }
+
+  .legend{ display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: .95rem; opacity: .9; }
+  .dot{ width: 14px; height: 14px; display: inline-block; border-radius: 50%; margin-right: 6px; vertical-align: -2px; }
+  .dot.blue{ background: var(--blue); } .dot.red{ background: var(--red); }
+  .dot.white{ background: var(--white); border: 1px solid rgba(0,0,0,0.2); }
+  .dot.black{ background: #000; }
+  footer{ opacity: .7; font-size: .9rem; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Generador de Tauler 5×5 amb Seed</h1>
+      <p>Amb la mateixa <strong>seed</strong> sempre veuràs el mateix tauler: 1 negra amb X (posició aleatòria), 7 blanques, 9 del color de vora i 8 de l’altre.</p>
+    </header>
+
+    <section class="panel" role="region" aria-label="Controls del generador">
+      <div class="controls">
+        <input id="seed" type="text" placeholder="Introdueix una seed (p. ex. partida-1234)" />
+        <button id="generateBtn" title="Genera amb la seed">Genera</button>
+        <button id="randomBtn" class="secondary" title="Seed aleatòria">Aleatòria</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <button id="copyLinkBtn" class="secondary" style="justify-self:start">Copia l’enllaç amb la seed</button>
+    </section>
+
+    <div class="board-wrap" id="frame" style="--rim-color: var(--blue)">
+      <div class="hint" aria-hidden="true"></div>
+      <div class="board" id="board" role="grid" aria-label="Tauler 5 per 5"></div>
+    </div>
+
+    <footer id="info"></footer>
+  </div>
+
+<script>
+/* ---------- RNG determinista (xmur3 + sfc32) ---------- */
+function xmur3(str){
+  for(var i=0, h=1779033703 ^ str.length; i<str.length; i++){
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h<<13) | (h>>>19);
+  }
+  return function(){
+    h = Math.imul(h ^ (h>>>16), 2246822507);
+    h = Math.imul(h ^ (h>>>13), 3266489909);
+    return (h ^= h>>>16) >>> 0;
+  }
+}
+function sfc32(a,b,c,d){
+  return function(){
+    a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+    var t = (a + b) | 0;
+    a = b ^ (b>>>9);
+    b = (c + (c<<3)) | 0;
+    c = (c<<21 | c>>>11);
+    d = (d + 1) | 0;
+    t = (t + d) | 0;
+    c = (c + t) | 0;
+    return (t >>> 0) / 4294967296;
+  }
+}
+function rngFromSeed(seedStr){
+  const seed = xmur3(seedStr);
+  return sfc32(seed(), seed(), seed(), seed());
+}
+/* ---------- Utilitats ---------- */
+function shuffleInPlace(arr, rnd){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(rnd() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+function pickUniqueIndices(rnd, pool, k){
+  const copy = pool.slice();
+  shuffleInPlace(copy, rnd);
+  return copy.slice(0, k);
+}
+function qsParams(){
+  const url = new URL(window.location.href);
+  return Object.fromEntries(url.searchParams.entries());
+}
+function setQs(params){
+  const url = new URL(window.location.href);
+  Object.entries(params).forEach(([k,v])=>{
+    if(v === undefined || v === null) url.searchParams.delete(k);
+    else url.searchParams.set(k, v);
+  });
+  history.replaceState(null, "", url.toString());
+}
+/* ---------- Generació del tauler ---------- */
+function generateBoard(seedStr){
+  const rnd = rngFromSeed(seedStr);
+  const rimIsRed = rnd() < 0.5 ? 0 : 1;
+  const rimColor = rimIsRed ? "red" : "blue";
+  const otherColor = rimIsRed ? "blue" : "red";
+
+  const TOTAL = 25;
+  const BLACK = 1, WHITE = 7, RIM_CNT = 9, OTHER_CNT = 8;
+
+  const allIdx = Array.from({length: TOTAL}, (_,i)=>i);
+
+  // X en posició aleatòria (determinista per seed)
+  const blackIndex = Math.floor(rnd() * TOTAL);
+
+  const remaining = allIdx.filter(i => i !== blackIndex);
+  const whites = pickUniqueIndices(rnd, remaining, WHITE);
+  const remAfterWhite = remaining.filter(i => !whites.includes(i));
+
+  const colors = Array(RIM_CNT).fill(rimColor).concat(Array(OTHER_CNT).fill(otherColor));
+  shuffleInPlace(colors, rnd);
+
+  const map = new Map();
+  map.set(blackIndex, "blackX");
+  whites.forEach(i => map.set(i, "white"));
+  remAfterWhite.forEach((i, k) => map.set(i, colors[k]));
+
+  const frame = document.getElementById("frame");
+  frame.style.setProperty("--rim-color",
+    getComputedStyle(document.documentElement).getPropertyValue(rimIsRed ? "--red" : "--blue"));
+
+  const boardEl = document.getElementById("board");
+  boardEl.innerHTML = "";
+
+  for(let r=0; r<5; r++){
+    for(let c=0; c<5; c++){
+      const idx = r*5 + c;
+      const t = map.get(idx);
+      const cell = document.createElement("div");
+      cell.className = `cell ${t}`;
+      cell.setAttribute("role","gridcell");
+      cell.setAttribute("aria-label", `fila ${r+1}, columna ${c+1}, ${t === "blackX" ? "negra amb X" : (t==="white" ? "blanca" : (t==="blue" ? "blava" : "vermella"))}`);
+      boardEl.appendChild(cell);
+    }
+  }
+
+  const legend = document.getElementById("legend");
+  legend.innerHTML = `
+    <span><span class="dot ${rimColor}"></span>Vora: <strong>${rimColor === "red" ? "vermell" : "blau"}</strong> (té <strong>9</strong>)</span>
+    <span><span class="dot ${otherColor}"></span>Altres: <strong>${otherColor === "red" ? "vermell" : "blau"}</strong> (té <strong>8</strong>)</span>
+    <span><span class="dot white"></span>Blanques: <strong>7</strong></span>
+    <span><span class="dot black"></span>Negra amb X: <strong>1</strong> (posició aleatòria)</span>
+  `;
+
+  const info = document.getElementById("info");
+  info.textContent = `Seed: “${seedStr}” · Vora: ${rimColor === "red" ? "vermell" : "blau"} · Distribució: 9/${rimColor}, 8/${otherColor}, 7 blanques, 1 X`;
+}
+
+/* ---------- Inicialització UI ---------- */
+(function init(){
+  const seedInput = document.getElementById("seed");
+  const generateBtn = document.getElementById("generateBtn");
+  const randomBtn = document.getElementById("randomBtn");
+  const copyLinkBtn = document.getElementById("copyLinkBtn");
+
+  const qp = qsParams();
+  if(qp.seed){ seedInput.value = qp.seed; }
+
+  function makeRandomSeed(){
+    const bytes = crypto.getRandomValues(new Uint32Array(2));
+    return "s" + bytes[0].toString(36) + "-" + bytes[1].toString(36);
+  }
+  if(!seedInput.value.trim()){
+    seedInput.value = makeRandomSeed();
+  }
+
+  function run(){
+    const seedStr = seedInput.value.trim() || "default";
+    setQs({ seed: seedStr }); // només seed a l’URL
+    generateBoard(seedStr);
+  }
+
+  generateBtn.addEventListener("click", run);
+  randomBtn.addEventListener("click", ()=>{
+    seedInput.value = makeRandomSeed();
+    run();
+  });
+  copyLinkBtn.addEventListener("click", async ()=>{
+    try{
+      await navigator.clipboard.writeText(location.href);
+      copyLinkBtn.textContent = "Enllaç copiat!";
+      setTimeout(()=> copyLinkBtn.textContent = "Copia l’enllaç amb la seed", 1200);
+    }catch(e){
+      alert("No s’ha pogut copiar. Copia manualment: " + location.href);
+    }
+  });
+  seedInput.addEventListener("keydown", (e)=>{ if(e.key === "Enter") run(); });
+
+  generateBoard(seedInput.value.trim());
+})();
+</script>
+</body>
+</html>
